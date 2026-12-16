@@ -70,7 +70,86 @@ Xác định các trường hợp cần kiểm tra:
 
 - **Insert:** Chèn dữ liệu tăng dần, giảm dần và gây Split.
 - **Search:** Tìm khóa tồn tại và không tồn tại.
-- **Delete:** Xóa khóa tại Node lá, Node trong và kiểm tra Redistribution, Merge.
-- **Edge Cases:** Cây rỗng, một phần tử, dữ liệu trùng lặp.
-- **Randomized Testing:** Ít nhất 10.000 thao tác mỗi lần chạy thử, kiểm tra sau mỗi thao tác: dãy in-order tăng, mọi lá cùng mức, số khóa mỗi Node hợp lệ, chiều cao trong cận lý thuyết.
-- **Performance Testing:** Thử nghiệm với 100.000 đến 1.000.000 phần tử và so sánh nhiều giá trị Order `m`.
+
+
+# BÁO CÁO TIẾN ĐỘ TUẦN 2 — ĐỒ ÁN CUỐI KỲ
+
+**Trạng thái:** Hoàn thành giai đoạn triển khai các chức năng cơ bản của B-Tree bằng C++.
+
+## 1. Các nội dung đã triển khai trong mã nguồn (Tuần 2)
+
+Dựa trên kết quả mô phỏng B-Tree bằng tay ở tuần 1, tiến hành chuyển đổi thuật toán thành chương trình C++.
+
+Các chức năng chính đã triển khai:
+
+- **Insert & Split:** Chèn khóa vào cây, tự động tách Node khi vượt quá số khóa tối đa và đẩy khóa trung vị lên Node cha.
+- **Search:** Tìm kiếm khóa trong cây bằng cách xác định vị trí phù hợp trong từng Node.
+- **Delete:** Xóa khóa tại Node lá hoặc Node trong, xử lý trường hợp Root thay đổi.
+- **Redistribution:** Mượn khóa từ Node anh em thông qua Node cha khi Node bị thiếu khóa.
+- **Merge:** Gộp các Node khi không thể thực hiện Redistribution.
+- **In-order Traversal:** Duyệt cây và xuất các khóa theo thứ tự tăng dần.
+- **Validate:** Kiểm tra các tính chất cơ bản của B-Tree sau khi thực hiện thao tác.
+
+Ngoài ra, xây dựng lớp `Disk` để mô phỏng việc quản lý Disk Block và thống kê số lần đọc/ghi, làm nền tảng cho phần đánh giá Disk I/O ở các giai đoạn tiếp theo.
+
+## 2. Thiết kế cấu trúc chương trình
+
+Chương trình được tổ chức thành các thành phần chính:
+
+| Thành phần | Chức năng |
+|---|---|
+| `BTreeNode` | Lưu trữ khóa, Node con và trạng thái Node lá. |
+| `BTree` | Quản lý Root và các thuật toán Insert, Search, Delete. |
+| `Disk` | Mô phỏng Disk Block và thống kê I/O. |
+
+**Sơ đồ UML Class Diagram:**
+
+![alt text](image.png)
+
+**Các mối quan hệ chính:**
+
+- `BTree` quản lý Root và các Node trong cây.
+- `BTreeNode` chứa danh sách khóa và liên kết đến các Node con.
+- `Disk` hỗ trợ quản lý Block và theo dõi hoạt động đọc/ghi.
+
+Với B-Tree Order 4, mỗi Node có tối đa 3 khóa và 4 Node con.
+
+## 3. Kết quả kiểm thử thực nghiệm
+
+Sử dụng dữ liệu mô phỏng ở tuần 1:
+
+`10, 20, 5, 6, 12, 30, 7, 17`
+
+**Test Case 1 – Insert và Split:**
+
+Sau khi chèn toàn bộ dữ liệu, cây thu được:
+
+```text
+          [10 20]
+         /   |   \
+    [5 6 7] [12 17] [30]
+```
+
+**Test Case 2 – Search:**
+
+- Search(17): Found.
+- Search(99): Not Found.
+
+**Test Case 3 – Delete và Redistribution:**
+
+Thực hiện `Delete(30)`, cây sau khi xóa:
+
+```text
+          [10 17]
+         /   |   \
+    [5 6 7]  [12]  [20]
+```
+
+**Kết quả In-order:**
+
+```text
+5 6 7 10 12 17 20
+```
+
+Kết quả chương trình được đối chiếu với mô phỏng bằng tay ở tuần 1 và cho kết quả tương ứng.
+
