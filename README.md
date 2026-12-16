@@ -5,7 +5,7 @@
 > **Giảng viên hướng dẫn (GVHD):** ThS. Huỳnh Xuân Phụng  
 > **Đề tài:** B-Tree for Disk-Oriented Search  
 > **Sinh viên thực hiện:** Phạm Nguyễn Thùy Trâm – MSSV `25110066`  
-> **Kho lưu trữ (Repository):** [[nguyentram19052007-collab/BTree-Disk-Oriented-Search-](https://github.com/nguyentram19052007-collab/BTree-Disk-Oriented-Search-)
+> **Kho lưu trữ (Repository):** https://github.com/nguyentram19052007-collab/BTree-Disk-Oriented-Search. 
 > **Trạng thái:** Hoàn thành giai đoạn tìm hiểu và lập kế hoạch
 
 ## 1. Giới thiệu đề tài
