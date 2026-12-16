@@ -104,7 +104,7 @@ Chương trình được tổ chức thành các thành phần chính:
 
 **Sơ đồ UML Class Diagram:**
 
-![alt text](image.png)
+<img width="2000" height="2828" alt="image" src="https://github.com/user-attachments/assets/1a069c7b-45f0-4525-bb6f-6a0ad78dc8ef" />
 
 **Các mối quan hệ chính:**
 
