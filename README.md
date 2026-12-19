@@ -194,7 +194,7 @@ Hoàn thiện lớp `Disk` để mô phỏng hoạt động đọc và ghi Block
 Thu thập các thông số như chiều cao cây, số lần đọc/ghi Block, tỷ lệ lấp đầy Node và số lượng Block. Kết quả được lưu trong file `io_results.csv`.
 
 **Sơ đồ UML Class Diagram (cập nhật Tuần 3):** 
-
+<img width="2000" height="2828" alt="image" src="https://github.com/user-attachments/assets/f7a47c01-f9c5-4dbb-9754-8e88f10ad45d" />
 
 ### 4. Đánh giá kết quả thực nghiệm
 Một số kết quả tiêu biểu:
