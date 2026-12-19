@@ -154,3 +154,76 @@ Thực hiện `Delete(30)`, cây sau khi xóa:
 
 Kết quả chương trình được đối chiếu với mô phỏng bằng tay ở tuần 1 và cho kết quả tương ứng.
 
+
+
+# BÁO CÁO TIẾN ĐỘ TUẦN 3 — HOÀN THIỆN THUẬT TOÁN, KIỂM THỬ VÀ ĐÁNH GIÁ DISK I/O
+
+## I. CÁC NỘI DUNG ĐÃ THỰC HIỆN
+### 1. Hoàn thiện thuật toán xóa khóa (Delete)
+Tiếp tục phát triển B-Tree từ Tuần 2, hoàn thiện thao tác xóa khóa với các chức năng:
+
+- Xóa khóa tại Node lá và Node trong.
+- Xử lý Redistribution (mượn khóa từ Node anh em).
+- Xử lý Merge (gộp các Node khi thiếu khóa).
+- Điều chỉnh Root khi cây bị giảm chiều cao.
+
+Đảm bảo cây vẫn duy trì các tính chất cân bằng sau khi thực hiện thao tác xóa.
+
+### 2. Xây dựng bộ kiểm thử tự động
+Bổ sung file `test_btree.cpp` để kiểm tra các trường hợp biên và kiểm thử ngẫu nhiên.
+
+Thông số kiểm thử:
+- 7 giá trị Order: `{3, 4, 5, 6, 8, 16, 33}`.
+- 2 Seed cho mỗi Order.
+- 20.000 thao tác mỗi lần chạy.
+- Tổng cộng 14 lần chạy, tương ứng 280.000 thao tác.
+- Sử dụng `std::set` để đối chiếu kết quả.
+- Gọi `validate()` sau mỗi thao tác để kiểm tra các bất biến của B-Tree.
+
+Kết quả ghi nhận: Các lần chạy kiểm thử không phát hiện vi phạm bất biến cấu trúc.
+
+### 3. Xây dựng mô hình mô phỏng Disk I/O
+Hoàn thiện lớp `Disk` để mô phỏng hoạt động đọc và ghi Block, gồm:
+
+- `readCount`: Đếm số lần đọc.
+- `writeCount`: Đếm số lần ghi.
+- `readBlock()`: Mô phỏng đọc Block.
+- `writeBlock()`: Mô phỏng ghi Block.
+- `peek()`: Truy cập dữ liệu không tăng bộ đếm đọc.
+
+Thu thập các thông số như chiều cao cây, số lần đọc/ghi Block, tỷ lệ lấp đầy Node và số lượng Block. Kết quả được lưu trong file `io_results.csv`.
+
+### 4. Đánh giá kết quả thực nghiệm
+Một số kết quả tiêu biểu:
+
+| Order | Số khóa | Chiều cao | Search Hit | Search Miss |
+|---|---:|---:|---:|---:|
+| 8 | 100.000 | 7 | 6,791 | 7 |
+| 8 | 1.000.000 | 8 | 7,786 | 8 |
+| 32 | 100.000 | 4 | 3,953 | 4 |
+| 32 | 1.000.000 | 5 | 4,952 | 5 |
+| 128 | 100.000 | 3 | 2,990 | 3 |
+| 128 | 1.000.000 | 3 | 2,989 | 3 |
+
+Qua kết quả thực nghiệm, có thể nhận thấy:
+- Order càng lớn thì chiều cao cây và số lần đọc Block khi tìm kiếm nhìn chung càng giảm.
+- B-Tree duy trì được chiều cao tương đối thấp khi số lượng khóa tăng.
+- Kết quả chiều cao thực tế được đối chiếu với giới hạn lý thuyết của B-Tree.
+
+## II. KẾT QUẢ ĐẠT ĐƯỢC
+Trong Tuần 3, đã hoàn thành các nội dung chính:
+
+1. Hoàn thiện thuật toán Delete, Redistribution và Merge.
+2. Xây dựng bộ kiểm thử tự động và kiểm thử ngẫu nhiên.
+3. Thực hiện 280.000 thao tác kiểm thử trên 7 giá trị Order.
+4. Sử dụng `std::set` và `validate()` để kiểm tra tính chính xác.
+5. Hoàn thiện mô hình mô phỏng Disk I/O.
+6. Thu thập dữ liệu và lưu kết quả vào `io_results.csv`.
+7. Phân tích mối quan hệ giữa Order, chiều cao cây và số lần truy cập Block.
+
+## III. KẾ HOẠCH TIẾP THEO
+- Nghiên cứu sự khác biệt giữa B-Tree và B+ Tree.
+- Xây dựng phiên bản B+ Tree thử nghiệm.
+- Phát triển ứng dụng B-Tree làm chỉ mục tìm kiếm cho tập dữ liệu tối thiểu 1.000.000 bản ghi.
+- So sánh B-Tree Index với Linear Scan thông qua mô hình Disk I/O.
+- Hoàn thiện biểu đồ, số liệu và báo cáo cuối kỳ.
