@@ -135,8 +135,8 @@ Binary search inside a node reduces CPU cost (O(log m)) and returns exactly the 
 Build and run:
 
 ```
-g++ -O2 -o btree btree.cpp
-./btree          # Week-2 demo
+g++ -O3 -o btree btree.cpp
+./btree          # Week-3 demo
 ./btree edge     # edge cases
 ./btree random   # 280,000 randomized operations
 ./btree io       # I/O experiment, writes io_results.csv
