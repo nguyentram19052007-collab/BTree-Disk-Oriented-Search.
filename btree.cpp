@@ -65,6 +65,10 @@ public:
         writes = 0;
     }
 
+    size_t blockCount() const {
+        return blocks.size();
+    }
+
     ~Disk() {
         for (auto& entry : blocks) {
             delete entry.second;
@@ -80,6 +84,11 @@ private:
     int rootId;
     int treeSize;
     Disk disk;
+    long long splitCount = 0;
+    long long redistributeCount = 0;
+    long long mergeCount = 0;
+    long long rootGrowCount = 0;
+    long long rootShrinkCount = 0;
 
     pair<int, int> insertRecursive(int nodeId, int key, bool& inserted) {
         BTreeNode* node = disk.read(nodeId);
@@ -128,6 +137,7 @@ private:
         disk.write(nodeId);
         disk.write(rightId);
 
+        splitCount++;
         return {promotedKey, rightId};
     }
 
@@ -175,6 +185,7 @@ private:
 
                 disk.write(leftId);
                 disk.write(childId);
+                redistributeCount++;
                 return true;
             }
         }
@@ -195,6 +206,7 @@ private:
 
                 disk.write(rightId);
                 disk.write(childId);
+                redistributeCount++;
                 return true;
             }
         }
@@ -237,6 +249,7 @@ private:
             disk.write(childId);
         }
 
+        mergeCount++;
         return true;
     }
 
@@ -271,6 +284,46 @@ private:
             disk.write(nodeId);
         }
         return true;
+    }
+
+    long long countNodes(int nodeId) const {
+        BTreeNode* node = const_cast<Disk&>(disk).peek(nodeId);
+        long long total = 1;
+        for (int childId : node->children) {
+            total += countNodes(childId);
+        }
+        return total;
+    }
+
+    void collectRecursive(int nodeId, bool isRoot, long long& nodes,
+                          long long& keys, double& minFill) const {
+        BTreeNode* node = const_cast<Disk&>(disk).peek(nodeId);
+        nodes++;
+        keys += (long long)node->keys.size();
+        if (!isRoot) {
+            minFill = min(minFill, (double)node->keys.size() / maxKeys);
+        }
+        for (int childId : node->children) {
+            collectRecursive(childId, false, nodes, keys, minFill);
+        }
+    }
+
+    string toStringRecursive(int nodeId) const {
+        BTreeNode* node = const_cast<Disk&>(disk).peek(nodeId);
+        string out = "[";
+        for (int i = 0; i < (int)node->keys.size(); i++) {
+            if (i) out += " ";
+            out += to_string(node->keys[i]);
+        }
+        out += "]";
+        if (!node->isLeaf) {
+            out += "(";
+            for (int childId : node->children) {
+                out += toStringRecursive(childId);
+            }
+            out += ")";
+        }
+        return out;
     }
 
     void inorderRecursive(int nodeId, vector<int>& result) const {
@@ -397,6 +450,7 @@ public:
             newRoot->children.push_back(oldRoot);
             newRoot->children.push_back(result.second);
             disk.write(rootId);
+            rootGrowCount++;
         }
 
         treeSize++;
@@ -415,6 +469,7 @@ public:
             int oldRoot = rootId;
             rootId = root->children[0];
             disk.freeNode(oldRoot);
+            rootShrinkCount++;
         }
 
         return true;
@@ -453,14 +508,70 @@ public:
         assert(is_sorted(keys.begin(), keys.end()));
         assert((int)keys.size() == treeSize);
         assert(set<int>(keys.begin(), keys.end()).size() == keys.size());
+        assert(countNodes(rootId) == (long long)disk.blockCount());
+
+        if (treeSize > 0) {
+            long long h = height();
+            assert(h >= heightLower(treeSize, order));
+            assert(h <= heightUpper(treeSize, (order + 1) / 2));
+        }
         return true;
     }
+
+    static long long heightLower(long long n, int m) {
+        long long h = 0;
+        unsigned long long p = 1;
+        while (p < (unsigned long long)(n + 1)) {
+            p *= m;
+            h++;
+        }
+        return h;
+    }
+
+    static long long heightUpper(long long n, int d) {
+        if (n == 0) return 1;
+        long long h = 1;
+        unsigned long long p = 1;
+        while (2ULL * p * d <= (unsigned long long)(n + 1)) {
+            p *= d;
+            h++;
+        }
+        return h;
+    }
+
+    struct TreeStats {
+        long long nodes = 0;
+        long long keys = 0;
+        double minFill = 1.0;
+    };
+
+    TreeStats collectStats() const {
+        TreeStats stats;
+        collectRecursive(rootId, true, stats.nodes, stats.keys, stats.minFill);
+        return stats;
+    }
+
+    string toString() const {
+        return toStringRecursive(rootId);
+    }
+
+    int size() const { return treeSize; }
+    int getOrder() const { return order; }
+    int getMaxKeys() const { return maxKeys; }
+    int getMinKeys() const { return minKeys; }
+    long long getBlockCount() const { return (long long)disk.blockCount(); }
+    long long getSplits() const { return splitCount; }
+    long long getRedistributions() const { return redistributeCount; }
+    long long getMerges() const { return mergeCount; }
+    long long getRootGrows() const { return rootGrowCount; }
+    long long getRootShrinks() const { return rootShrinkCount; }
 
     long long getReads() const { return disk.reads; }
     long long getWrites() const { return disk.writes; }
     void resetIO() { disk.resetCounters(); }
 };
 
+#ifndef BTREE_NO_MAIN
 int main() {
     BTree tree(4);
     vector<int> values = {10, 20, 5, 6, 12, 30, 7, 17};
@@ -498,3 +609,4 @@ int main() {
     cout << "\nAll checks passed.\n";
     return 0;
 }
+#endif
