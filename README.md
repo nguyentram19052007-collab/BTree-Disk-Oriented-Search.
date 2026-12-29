@@ -230,3 +230,81 @@ Trong Tuần 3, đã hoàn thành các nội dung chính:
 - Phát triển ứng dụng B-Tree làm chỉ mục tìm kiếm cho tập dữ liệu tối thiểu 1.000.000 bản ghi.
 - So sánh B-Tree Index với Linear Scan thông qua mô hình Disk I/O.
 - Hoàn thiện biểu đồ, số liệu và báo cáo cuối kỳ.
+
+
+# BÁO CÁO TIẾN ĐỘ TUẦN 4 — TỔNG HỢP TIẾN ĐỘ & SẴN SÀNG BẢO VỆ ĐỒ ÁN
+
+**Nội dung thực hiện:** Nghiên cứu và prototype B+ Tree, ứng dụng B-Tree làm chỉ mục cho 1.000.000 bản ghi, hoàn thiện biểu đồ và phân tích, tổng hợp tiến độ 4 tuần, chuẩn bị demo và vấn đáp.
+
+## 2. Tổng hợp tiến độ triển khai qua các tuần
+### Tuần 1: Phân tích bài toán & mô phỏng bằng tay
+- **Lựa chọn cấu trúc dữ liệu:** B-Tree lưu nhiều khóa trong một node, giữ cây cân bằng và giảm số lần đọc block.
+- **Mô phỏng tay (order 4):** chèn `10, 20, 5, 6, 12, 30, 7, 17`, sau đó xóa `30` bằng Redistribution.
+- **Lập kế hoạch kiểm thử:** Insert, Search, Delete và các trường hợp biên.
+
+### Tuần 2: Cài đặt C++ & sơ đồ UML
+- **Chức năng:** Insert & Split, Search, Delete, Redistribution, Merge, duyệt In-order, `validate()`.
+- **Kiến trúc:** 3 thành phần `BTreeNode`, `BTree`, `Disk`, thể hiện trong sơ đồ UML.
+- **Đối chiếu:** kết quả chương trình khớp mô phỏng tay ở tuần 1.
+
+### Tuần 3: Hoàn thiện Delete, kiểm thử tự động & mô hình I/O
+- **Delete:** xóa ở lá và node trong, Redistribution, Merge, điều chỉnh Root.
+- **Kiểm thử tự động (`test_btree.cpp`):** 14 lần chạy × 20.000 thao tác, đối chiếu `std::set`, gọi `validate()` sau mỗi thao tác.
+- **Mô hình I/O:** đếm số lần đọc/ghi block với m từ 4 đến 256, n từ 100.000 đến 1.000.000 (`io_results.csv`).
+- **Tài liệu:** `Explanatory.md` giải trình thiết kế và độ phức tạp.
+
+### Tuần 4: B+ Tree, ứng dụng chỉ mục & phân tích
+**a) Nghiên cứu B+ Tree**
+
+| Tiêu chí | B-Tree | B+ Tree |
+|---|---|---|
+| Nơi lưu vị trí bản ghi (RID) | Mọi node | Chỉ ở lá |
+| Khóa lặp lại | Không | Khóa ở node trong là bản sao khóa ở lá |
+| Leaf chain | Không | Các lá nối nhau bằng `next` |
+| Khi tách lá | Khóa giữa chuyển lên cha | Khóa phân cách được sao chép lên cha |
+| Quét khoảng | Duyệt in-order, quay lại node cha | Đi theo chuỗi lá |
+
+Prototype `bplus.cpp` có Insert, Split, Search và quét khoảng; **chưa có Delete**. Khi quét 100.000 khóa, B+ Tree đọc 19.674,7 block so với 21.193,3 của B-Tree (m = 8), và 1.122,7 so với 1.132,2 (m = 129). Chênh lệch nhỏ vì mô hình giả định node cha của B-Tree vẫn nằm trong bộ đệm khi duyệt quay lại.
+
+**b) Ứng dụng B-Tree làm chỉ mục**
+File gồm 1.000.000 bản ghi 40 byte, 100 bản ghi/block (10.000 block). Chỉ mục lưu cặp (khóa, RID); mỗi lần tìm thấy tốn số node đã đọc cộng 1 block dữ liệu.
+
+| Phương pháp | Chiều cao | Hit (block) | Miss (block) | Nhanh hơn (hit) |
+|---|---:|---:|---:|---:|
+| Linear Scan | — | 4.888,9 | 10.000 | 1× |
+| B-Tree m = 8 | 8 | 8,79 | 8 | 556× |
+| B-Tree m = 32 | 5 | 5,95 | 5 | 821× |
+| B-Tree m = 129 | 3 | 3,99 | 3 | 1.226× |
+
+Đánh đổi: với m = 129, chỉ mục cần thêm 11.292 block và khoảng 2,99 triệu lần đọc node để xây dựng.
+
+**c) Phân tích độ phức tạp**
+Chiều cao B-Tree là h = O(log_m n), và mỗi lần Search đọc tối đa h block. Với n = 1.000.000, chiều cao đo được là 8, 5 và 3 ứng với m = 8, 32 và 129, đều nằm trong cận lý thuyết. Linear Scan có chi phí tăng tuyến tính theo số block của file.
+
+## 3. Tổng kết kết quả kiểm thử hệ thống
+| Kịch bản kiểm thử | Mô tả | Kết quả |
+|---|---|---|
+| E1 (ví dụ mô phỏng tay) | Insert, Delete với Redistribution, Merge, predecessor | PASSED |
+| E2 (cây rỗng) | Search, Delete, duyệt trên cây rỗng | PASSED |
+| E3 (một phần tử) | Chèn, xóa, dùng lại cây | PASSED |
+| E4 (khóa không tồn tại) | Cây không đổi sau Delete | PASSED |
+| E5 (toàn khóa trùng) | Chèn 1.000 lần một khóa | PASSED |
+| E6 (đầu vào bất lợi) | Chèn tăng/giảm/zig-zag, xóa theo nhiều thứ tự | PASSED |
+| E7 (thay đổi Root) | Cây cao lên rồi thấp xuống | PASSED |
+| Ngẫu nhiên | 280.000 thao tác | 0 vi phạm |
+| Khóa → RID | m ∈ {3, 4, 5, 8, 33}, mỗi m 20.000 thao tác | 0 sai lệch |
+| B+ prototype | m ∈ {3, 4, 5, 8, 33}, mỗi m 20.000 lần chèn | 0 sai lệch |
+
+## 4. Danh mục tài liệu trên GitHub
+- **Mã nguồn:** `btree.cpp`, `bplus.cpp`, `app.cpp`
+- **Kiểm thử:** `test_btree.cpp`
+- **Số liệu và biểu đồ:** `io_results.csv`, `index_results.csv`, `range_results.csv`, `plot.py`, `charts/`
+- **Tài liệu:** `README.md`, `Explanatory.md`, `UML 3.pdf`
+
+## 5. Kế hoạch chuẩn bị bảo vệ đồ án (Oral/Live Defense)
+- Rà soát và đồng bộ mã nguồn, tài liệu, sơ đồ UML (bổ sung `BPlusTree` và các hàm mới) trên repository.
+- **Kịch bản demo:**
+  - Chạy `./btree` để trình bày ví dụ chèn, tìm kiếm, xóa.
+  - Chạy `./test_btree edge` để trình bày các trường hợp biên.
+  - Chạy `./app` để so sánh chỉ mục với Linear Scan.
+- **Luyện vấn đáp:** Split, Redistribution, Merge; công thức chiều cao; cách đếm I/O; khác biệt B-Tree và B+ Tree; RID di chuyển theo khóa như thế nào.
