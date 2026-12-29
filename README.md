@@ -236,6 +236,14 @@ Trong Tuần 3, đã hoàn thành các nội dung chính:
 
 **Nội dung thực hiện:** Nghiên cứu và prototype B+ Tree, ứng dụng B-Tree làm chỉ mục cho 1.000.000 bản ghi, hoàn thiện biểu đồ và phân tích, tổng hợp tiến độ 4 tuần, chuẩn bị demo và vấn đáp.
 
+## 1. Thông tin chung
+- **Sinh viên thực hiện:** Phạm Nguyễn Thùy Trâm – MSSV 25110066
+- **Học phần:** Cấu trúc dữ liệu và giải thuật (Data Structures and Algorithms)
+- **Mã lớp học phần:** DASA240179E_01FIE
+- **Giảng viên hướng dẫn (GVHD):** ThS. Huỳnh Xuân Phụng
+- **Đề tài:** B-Tree for Disk-Oriented Search
+- **Kho lưu trữ (Repository):** https://github.com/nguyentram19052007-collab/BTree-Disk-Oriented-Search.
+
 ## 2. Tổng hợp tiến độ triển khai qua các tuần
 ### Tuần 1: Phân tích bài toán & mô phỏng bằng tay
 - **Lựa chọn cấu trúc dữ liệu:** B-Tree lưu nhiều khóa trong một node, giữ cây cân bằng và giảm số lần đọc block.
