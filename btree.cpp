@@ -14,6 +14,7 @@ struct BTreeNode {
     int id;
     bool isLeaf;
     vector<int> keys;
+    vector<int> values;
     vector<int> children;
 
     BTreeNode(int nodeId, bool leaf)
@@ -90,7 +91,8 @@ private:
     long long rootGrowCount = 0;
     long long rootShrinkCount = 0;
 
-    pair<int, int> insertRecursive(int nodeId, int key, bool& inserted) {
+    pair<int, int> insertRecursive(int nodeId, int key, int& value,
+                                    bool& inserted) {
         BTreeNode* node = disk.read(nodeId);
         int pos = lower_bound(node->keys.begin(), node->keys.end(), key)
                   - node->keys.begin();
@@ -102,15 +104,17 @@ private:
 
         if (node->isLeaf) {
             node->keys.insert(node->keys.begin() + pos, key);
+            node->values.insert(node->values.begin() + pos, value);
         } else {
             pair<int, int> result =
-                insertRecursive(node->children[pos], key, inserted);
+                insertRecursive(node->children[pos], key, value, inserted);
 
             if (result.second == -1) {
                 return {0, -1};
             }
 
             node->keys.insert(node->keys.begin() + pos, result.first);
+            node->values.insert(node->values.begin() + pos, value);
             node->children.insert(node->children.begin() + pos + 1,
                                   result.second);
         }
@@ -127,6 +131,9 @@ private:
 
         right->keys.assign(node->keys.begin() + mid + 1, node->keys.end());
 
+        right->values.assign(node->values.begin() + mid + 1, node->values.end());
+        value = node->values[mid];
+
         if (!node->isLeaf) {
             right->children.assign(node->children.begin() + mid + 1,
                                    node->children.end());
@@ -134,6 +141,7 @@ private:
         }
 
         node->keys.resize(mid);
+        node->values.resize(mid);
         disk.write(nodeId);
         disk.write(rightId);
 
@@ -141,18 +149,19 @@ private:
         return {promotedKey, rightId};
     }
 
-    int popMaximum(int nodeId) {
+    pair<int, int> popMaximum(int nodeId) {
         BTreeNode* node = disk.read(nodeId);
 
         if (node->isLeaf) {
-            int value = node->keys.back();
+            pair<int, int> last = {node->keys.back(), node->values.back()};
             node->keys.pop_back();
+            node->values.pop_back();
             disk.write(nodeId);
-            return value;
+            return last;
         }
 
         int lastChild = (int)node->children.size() - 1;
-        int value = popMaximum(node->children[lastChild]);
+        pair<int, int> value = popMaximum(node->children[lastChild]);
         if (fixChild(node, lastChild)) {
             disk.write(nodeId);
         }
@@ -176,6 +185,10 @@ private:
                                    parent->keys[childIndex - 1]);
                 parent->keys[childIndex - 1] = left->keys.back();
                 left->keys.pop_back();
+                child->values.insert(child->values.begin(),
+                                     parent->values[childIndex - 1]);
+                parent->values[childIndex - 1] = left->values.back();
+                left->values.pop_back();
 
                 if (!child->isLeaf) {
                     child->children.insert(child->children.begin(),
@@ -198,6 +211,9 @@ private:
                 child->keys.push_back(parent->keys[childIndex]);
                 parent->keys[childIndex] = right->keys.front();
                 right->keys.erase(right->keys.begin());
+                child->values.push_back(parent->values[childIndex]);
+                parent->values[childIndex] = right->values.front();
+                right->values.erase(right->values.begin());
 
                 if (!child->isLeaf) {
                     child->children.push_back(right->children.front());
@@ -218,6 +234,9 @@ private:
             left->keys.push_back(parent->keys[childIndex - 1]);
             left->keys.insert(left->keys.end(),
                               child->keys.begin(), child->keys.end());
+            left->values.push_back(parent->values[childIndex - 1]);
+            left->values.insert(left->values.end(),
+                                child->values.begin(), child->values.end());
 
             if (!child->isLeaf) {
                 left->children.insert(left->children.end(),
@@ -226,6 +245,7 @@ private:
             }
 
             parent->keys.erase(parent->keys.begin() + childIndex - 1);
+            parent->values.erase(parent->values.begin() + childIndex - 1);
             parent->children.erase(parent->children.begin() + childIndex);
             disk.freeNode(childId);
             disk.write(leftId);
@@ -236,6 +256,9 @@ private:
             child->keys.push_back(parent->keys[childIndex]);
             child->keys.insert(child->keys.end(),
                                right->keys.begin(), right->keys.end());
+            child->values.push_back(parent->values[childIndex]);
+            child->values.insert(child->values.end(),
+                                 right->values.begin(), right->values.end());
 
             if (!child->isLeaf) {
                 child->children.insert(child->children.end(),
@@ -244,6 +267,7 @@ private:
             }
 
             parent->keys.erase(parent->keys.begin() + childIndex);
+            parent->values.erase(parent->values.begin() + childIndex);
             parent->children.erase(parent->children.begin() + childIndex + 1);
             disk.freeNode(rightId);
             disk.write(childId);
@@ -261,12 +285,14 @@ private:
         if (pos < (int)node->keys.size() && node->keys[pos] == key) {
             if (node->isLeaf) {
                 node->keys.erase(node->keys.begin() + pos);
+                node->values.erase(node->values.begin() + pos);
                 disk.write(nodeId);
                 return true;
             }
 
-            int predecessor = popMaximum(node->children[pos]);
-            node->keys[pos] = predecessor;
+            pair<int, int> predecessor = popMaximum(node->children[pos]);
+            node->keys[pos] = predecessor.first;
+            node->values[pos] = predecessor.second;
             fixChild(node, pos);
             disk.write(nodeId);
             return true;
@@ -284,6 +310,22 @@ private:
             disk.write(nodeId);
         }
         return true;
+    }
+
+    long long rangeRecursive(int nodeId, int lo, int hi) {
+        BTreeNode* node = disk.read(nodeId);
+        int i = lower_bound(node->keys.begin(), node->keys.end(), lo)
+                - node->keys.begin();
+        long long count = 0;
+        while (true) {
+            if (!node->isLeaf) {
+                count += rangeRecursive(node->children[i], lo, hi);
+            }
+            if (i >= (int)node->keys.size() || node->keys[i] > hi) break;
+            count++;
+            i++;
+        }
+        return count;
     }
 
     long long countNodes(int nodeId) const {
@@ -363,6 +405,7 @@ private:
 
         assert(is_sorted(node->keys.begin(), node->keys.end()));
         assert((int)node->keys.size() <= maxKeys);
+        assert(node->values.size() == node->keys.size());
 
         if (!isRoot) {
             assert((int)node->keys.size() >= minKeys);
@@ -434,9 +477,30 @@ public:
         }
     }
 
-    bool insert(int key) {
+    bool find(int key, int& value) {
+        int currentId = rootId;
+        while (true) {
+            BTreeNode* node = disk.read(currentId);
+            int pos = lower_bound(node->keys.begin(), node->keys.end(), key)
+                      - node->keys.begin();
+            if (pos < (int)node->keys.size() && node->keys[pos] == key) {
+                value = node->values[pos];
+                return true;
+            }
+            if (node->isLeaf) return false;
+            currentId = node->children[pos];
+        }
+    }
+
+    long long rangeCount(int lo, int hi) {
+        return rangeRecursive(rootId, lo, hi);
+    }
+
+    bool insert(int key, int value = 0) {
         bool inserted = true;
-        pair<int, int> result = insertRecursive(rootId, key, inserted);
+        int carried = value;
+        pair<int, int> result =
+            insertRecursive(rootId, key, carried, inserted);
 
         if (!inserted) {
             return false;
@@ -447,6 +511,7 @@ public:
             rootId = disk.newNode(false);
             BTreeNode* newRoot = disk.peek(rootId);
             newRoot->keys.push_back(result.first);
+            newRoot->values.push_back(carried);
             newRoot->children.push_back(oldRoot);
             newRoot->children.push_back(result.second);
             disk.write(rootId);
