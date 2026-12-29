@@ -307,7 +307,7 @@ Chiều cao B-Tree là h = O(log_m n), và mỗi lần Search đọc tối đa h
 - **Mã nguồn:** `btree.cpp`, `bplus.cpp`, `app.cpp`
 - **Kiểm thử:** `test_btree.cpp`
 - **Số liệu và biểu đồ:** `io_results.csv`, `index_results.csv`, `range_results.csv`, `plot.py`, `charts/`
-- **Tài liệu:** `README.md`, `Explanatory.md`, `UML 3.pdf`
+- **Tài liệu:** `README.md`, `Explanatory.md`, `UML 1.pdf`, `UML 2.pdf`, `UML 3.pdf`, `UML 4.pdf`
 
 ## 5. Kế hoạch chuẩn bị bảo vệ đồ án (Oral/Live Defense)
 - Rà soát và đồng bộ mã nguồn, tài liệu, sơ đồ UML (bổ sung `BPlusTree` và các hàm mới) trên repository.
